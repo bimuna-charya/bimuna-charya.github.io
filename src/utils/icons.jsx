@@ -1,5 +1,11 @@
 import {
   FaArrowUp,
+  FaChartBar,
+  FaFileContract,
+  FaVideo,
+  FaSearch,
+  FaBalanceScale,
+  FaFolderOpen,
   FaBars,
   FaCloud,
   FaCode,
@@ -27,6 +33,12 @@ import {
 import { SiGmail } from 'react-icons/si';
 
 export const Icons = {
+  analytics: FaChartBar,
+  loan: FaFileContract,
+  camera: FaVideo,
+  search: FaSearch,
+  legal: FaBalanceScale,
+  folder: FaFolderOpen,
   arrowUp: FaArrowUp,
   bars: FaBars,
   cloud: FaCloud,

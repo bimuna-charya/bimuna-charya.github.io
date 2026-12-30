@@ -1,110 +1,40 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { cvUrl, navItems, sidebarProfileImage, socials } from '../data/portfolio';
+﻿import { FaMoon, FaSun } from 'react-icons/fa';
+import { useRef, useState } from 'react';
+import { navItems } from '../data/portfolio';
 import { Icons } from '../utils/icons.jsx';
 
-const Bars = Icons.bars;
-const Times = Icons.times;
-const Download = Icons.download;
-
-const navIcons = {
-  home: Icons.rocket,
-  about: Icons.graduation,
-  skills: Icons.tools,
-  projects: Icons.code,
-  journey: Icons.network,
-  certifications: Icons.database,
-  contact: Icons.email,
-};
-
 export default function Navbar({ activeSection }) {
+  const menu = useRef(null);
   const [open, setOpen] = useState(false);
-
-  function handleNavClick(id) {
-    setOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
+  function toggleTheme() {
+    const theme = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    setDark(!dark);
+    try { window.localStorage.setItem('theme', theme); } catch { /* Storage can be disabled. */ }
   }
-
+  const Toggle = open ? Icons.times : Icons.bars;
   return (
-    <>
-      <button
-        className="classic-menu-button interactive lg:hidden"
-        onClick={() => setOpen((value) => !value)}
-        aria-label="Toggle navigation"
-      >
-        {open ? <Times /> : <Bars />}
-      </button>
-
-      <motion.aside
-        className={`classic-sidebar ${open ? 'is-open' : ''}`}
-        initial={{ x: -320, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.65, ease: 'easeOut' }}
-      >
-        <div className="classic-sidebar-inner">
-          <button
-            className="interactive mx-auto block"
-            onClick={() => handleNavClick('home')}
-            aria-label="Go to home"
-          >
-            <img
-              src={sidebarProfileImage}
-              alt="Bimun Acharya"
-              className="classic-avatar"
-              onError={(event) => {
-                event.currentTarget.src = '/assets/holographic-profile.svg';
-              }}
-            />
-          </button>
-
-          <h1 className="classic-sidebar-name mt-4 text-center text-2xl font-black">Bimun Acharya</h1>
-          <p className="classic-sidebar-role mt-2 text-center text-sm">IT Graduate</p>
-
-          <div className="mt-5 flex justify-center gap-2">
-            {socials.map((social) => {
-              const Icon = Icons[social.icon];
-              return (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="classic-social interactive"
-                  aria-label={social.label}
-                  title={social.label}
-                >
-                  <Icon />
-                </a>
-              );
-            })}
-          </div>
-
-          <a href={cvUrl} download="Bimun-Acharya-CV.pdf" className="classic-cv-button interactive">
-            <Download />
-            Download CV
-          </a>
-
-          <nav className="mt-8 space-y-1" aria-label="Main navigation">
-            {navItems.map((item) => {
-              const Icon = navIcons[item.id] || Icons.code;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`classic-nav-link interactive ${
-                    activeSection === item.id ? 'is-active' : ''
-                  }`}
-                >
-                  <Icon />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </motion.aside>
-
-      {open ? <button className="classic-backdrop lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu" /> : null}
-    </>
+    <header className="site-header" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }} onKeyDown={event => {
+      if (event.key === 'Escape') { setOpen(false); menu.current?.focus(); }
+    }}>
+      <div className="intro-width site-bar">
+        <a className="brand" href="#home" onClick={() => setOpen(false)}>
+          <span>B</span>Bimun
+        </a>
+        <button ref={menu} className="menu-toggle" aria-label="Toggle navigation" aria-expanded={open}
+          aria-controls="primary-nav" onClick={() => setOpen(!open)}><Toggle /></button>
+        <nav id="primary-nav" aria-label="Main navigation" className={open ? 'expanded' : ''}>
+          {navItems.map(({ id, label }) => (
+            <a key={id} href={`#${id}`} onClick={() => setOpen(false)}
+              aria-current={activeSection === id ? 'location' : undefined}
+              className={id === 'contact' ? 'purple-button' : undefined}>{label}</a>
+          ))}
+        </nav>
+        <button className="theme" aria-label="Dark mode" aria-pressed={dark} onClick={toggleTheme}>
+          {dark ? <FaSun /> : <FaMoon />}
+        </button>
+      </div>
+    </header>
   );
 }

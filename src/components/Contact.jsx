@@ -1,41 +1,10 @@
 import { useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { motion } from 'framer-motion';
-import SectionHeader from './common/SectionHeader.jsx';
-import { contactEmail, cvUrl, location, phoneNumber, socials } from '../data/portfolio';
-import { Icons } from '../utils/icons.jsx';
+import Section, { SocialLinks } from './common/SectionHeader';
+import { contactEmail, cvUrl, location, socials } from '../data/portfolio';
+import { Icons } from '../utils/icons';
 
-const Download = Icons.download;
 const PaperPlane = Icons.paperPlane;
-const Location = Icons.location;
-
-const contactMethods = [
-  {
-    label: location,
-    value: 'Location',
-    href: 'https://www.google.com/maps/search/?api=1&query=Godawari%2C%20Lalitpur%2C%20Nepal',
-    icon: Location,
-  },
-  {
-    label: phoneNumber,
-    value: 'Phone',
-    href: 'tel:+9779843023149',
-    icon: Icons.phone,
-  },
-  {
-    label: 'Download Bimun Acharya CV',
-    value: 'Resume',
-    href: cvUrl,
-    icon: Download,
-    download: true,
-  },
-  ...socials.map((social) => ({
-    label: social.handle,
-    value: social.label,
-    href: social.href,
-    icon: Icons[social.icon],
-  })),
-];
 
 const initialForm = {
   name: '',
@@ -44,9 +13,10 @@ const initialForm = {
 };
 
 const statusMessages = {
-  sent: 'Message sent. I will receive it in Gmail.',
-  mailto: 'Your email app opened. Please press Send there.',
-  error: 'Something went wrong. Please try Gmail directly.',
+  invalid: 'Enter your name and a message. Spaces alone are not valid.',
+  sent: 'Message sent. Thank you for getting in touch.',
+  mailto: 'This form cannot send directly. Use the email link below and press Send in your email app.',
+  error: 'Message not sent. Please email me directly.',
 };
 
 export default function Contact() {
@@ -54,6 +24,7 @@ export default function Contact() {
   const [status, setStatus] = useState('idle');
 
   function updateField(event) {
+    setStatus('idle');
     setForm((current) => ({
       ...current,
       [event.target.name]: event.target.value,
@@ -62,13 +33,16 @@ export default function Contact() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!form.name.trim() || !form.message.trim()) {
+      setStatus('invalid');
+      return;
+    }
     setStatus('sending');
 
     const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
     const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
     const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
     const formspreeEndpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT;
-    const fallbackEmail = import.meta.env.VITE_CONTACT_EMAIL || contactEmail;
 
     try {
       if (formspreeEndpoint) {
@@ -87,75 +61,31 @@ export default function Contact() {
       } else if (serviceId && templateId && publicKey) {
         await emailjs.send(serviceId, templateId, form, { publicKey });
       } else {
-        const subject = encodeURIComponent(`Portfolio inquiry from ${form.name}`);
-        const body = encodeURIComponent(`${form.message}\n\nFrom: ${form.name} <${form.email}>`);
-        window.open(`mailto:${fallbackEmail}?subject=${subject}&body=${body}`, '_blank', 'noreferrer');
         setStatus('mailto');
         return;
       }
 
       setStatus('sent');
       setForm(initialForm);
-    } catch (error) {
-      console.error(error);
+    } catch {
       setStatus('error');
     }
   }
 
-  return (
-    <section id="contact" className="section-pad pb-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="Contact"
-          title="Want to talk about IT, web projects, cloud, or security?"
-          description="I am based in Godawari, Lalitpur. You can download my CV, call me, or reach me through Gmail and social profiles below."
-        />
-
-        <div className="mt-12 grid gap-6 lg:grid-cols-[0.88fr_1.12fr]">
-          <div className="space-y-4">
-            {contactMethods.map((method, index) => {
-              const Icon = method.icon;
-              const content = (
-                <motion.div
-                  className="gsap-reveal glass-card flex items-center gap-4 p-5 transition hover:border-cyan-300/30 hover:shadow-glow"
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.55, delay: index * 0.06 }}
-                >
-                  <div className="grid h-12 w-12 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-100">
-                    <Icon />
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">{method.value}</p>
-                    <p className="font-semibold text-white">{method.label}</p>
-                  </div>
-                </motion.div>
-              );
-
-              return (
-                <a
-                  key={method.label}
-                  href={method.href}
-                  className="interactive block"
-                  target={method.download ? undefined : '_blank'}
-                  rel={method.download ? undefined : 'noreferrer'}
-                  download={method.download ? 'Bimun-Acharya-CV.pdf' : undefined}
-                >
-                  {content}
-                </a>
-              );
-            })}
-          </div>
-
-          <motion.form
-            className="gsap-reveal glass-card p-5 sm:p-8"
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.7 }}
-          >
+  const mail = 'mailto:' + (import.meta.env.VITE_CONTACT_EMAIL || contactEmail);
+  const draft = mail + '?subject=' + encodeURIComponent('Portfolio inquiry from ' + form.name)
+    + '&body=' + encodeURIComponent(form.message + '\n\nFrom: ' + form.name + ' <' + form.email + '>');
+  return <Section id="contact" title="Let's Connect" description="I'm interested in professional opportunities, enterprise technology, software development, banking automation and technical collaboration.">
+    <div className="cards">
+      <div className="contact-links">
+        <h3>Bimun Acharya</h3>
+        <p>{location}</p>
+        <a href={'mailto:'+contactEmail}>{contactEmail}</a>
+        <SocialLinks links={socials} />
+        <a className="outline-button" download href={cvUrl}><Icons.download />Download CV</a>
+      </div>
+      <form className="card" onSubmit={handleSubmit}>
+        <fieldset disabled={status === 'sending'}>
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="field-label">
                 <span>Name</span>
@@ -188,23 +118,23 @@ export default function Contact() {
                 value={form.message}
                 onChange={updateField}
                 required
-                rows="7"
+                rows={5}
                 placeholder="Tell me about the project, role, or technical challenge..."
               />
             </label>
 
             <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <button className="btn-primary interactive" type="submit" disabled={status === 'sending'}>
+              <button className="purple-button" type="submit" disabled={status === 'sending'}>
                 <PaperPlane />
                 {status === 'sending' ? 'Sending...' : 'Send Message'}
               </button>
-              <p className="min-h-[24px] text-sm text-slate-400">
+              <p role="status" aria-live="polite">
                 {statusMessages[status] || null}
+                {status === 'mailto' && <a className="block" href={draft}>Open email draft</a>}
               </p>
             </div>
-          </motion.form>
-        </div>
-      </div>
-    </section>
-  );
+        </fieldset>
+      </form>
+    </div>
+  </Section>;
 }

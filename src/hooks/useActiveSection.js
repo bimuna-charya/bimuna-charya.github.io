@@ -1,33 +1,21 @@
 import { useEffect, useState } from 'react';
 
-export function useActiveSection(sectionIds) {
-  const [activeSection, setActiveSection] = useState(sectionIds[0]);
-
+export function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
   useEffect(() => {
-    const observers = [];
-
-    sectionIds.forEach((id) => {
-      const node = document.getElementById(id);
-      if (!node) return;
-
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            setActiveSection(id);
-          }
-        },
-        {
-          rootMargin: '-35% 0px -55% 0px',
-          threshold: 0.01,
-        },
-      );
-
-      observer.observe(node);
-      observers.push(observer);
-    });
-
-    return () => observers.forEach((observer) => observer.disconnect());
-  }, [sectionIds]);
-
-  return activeSection;
+    const nodes = ids.map(id => document.getElementById(id));
+    function update() {
+      const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const current = nodes.filter(node => node.getBoundingClientRect().top <= 110).pop();
+      setActive(bottom ? ids[ids.length - 1] : current?.id || ids[0]);
+    }
+    update();
+    window.addEventListener('scroll', update, {passive:true});
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [ids]);
+  return active;
 }
